@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia: Upload Silencioso para Google Drive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090d;
+      --bg-secondary: #0e1017;
+      --fg: #e8e8ed;
+      --muted: #7a7a8c;
+      --accent: #22d3a8;
+      --accent-dim: #1ab892;
+      --card: #12141c;
+      --border: #1e2030;
+      --code-bg: #0a0c12;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.7;
+    }
+
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 168, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.03) 0%, transparent 50%);
+      z-index: -1;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 80px 80px;
+      z-index: -1;
+    }
+
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 280px;
+      height: 100vh;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+      z-index: 100;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    @media (min-width: 1024px) {
+      .sidebar {
+        transform: translateX(0);
+      }
+    }
+
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), #3b82f6);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sidebar-logo span {
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .nav-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .nav-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      font-weight: 500;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+      margin-bottom: 0.25rem;
+    }
+
+    .nav-link:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--accent);
+    }
+
+    .nav-link.active {
+      background: rgba(34, 211, 168, 0.1);
+      color: var(--accent);
+    }
+
+    .nav-link svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.7;
+    }
+
+    .main-content {
+      padding: 2rem 1.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 1024px) {
+      .main-content {
+        margin-left: 280px;
+        padding: 3rem 4rem;
+      }
+    }
+
+    .menu-toggle {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      width: 44px;
+      height: 44px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 200;
+      color: var(--fg);
+    }
+
+    @media (min-width: 1024px) {
+      .menu-toggle {
+        display: none;
+      }
+    }
+
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .menu-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 3rem 0 4rem;
+      margin-bottom: 3rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(34, 211, 168, 0.1);
+      border: 1px solid rgba(34, 211, 168, 0.2);
+      border-radius: 50px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* CORREÇÃO: Seções sempre visíveis, com animação sutil */
+    .section {
+      margin-bottom: 4rem;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* CORREÇÃO: Garante que seções com hash fiquem visíveis imediatamente */
+    .section:target {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-number {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), #3b82f6);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .section h2 {
+      font-size: 1.75rem;
+      font-weight: 600;
+    }
+
+    .section-content {
+      color: var(--fg);
+      opacity: 0.9;
+    }
+
+    .section-content p {
+      margin-bottom: 1rem;
+    }
+
+    .alert {
+      padding: 1.25rem;
+      border-radius: 12px;
+      margin: 1.5rem 0;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .alert-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .alert-info {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .alert-info .alert-icon {
+      color: #3b82f6;
+    }
+
+    .alert-warning {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .alert-warning .alert-icon {
+      color: #f59e0b;
+    }
+
+    .alert-success {
+      background: rgba(34, 211, 168, 0.1);
+      border: 1px solid rgba(34, 211, 168, 0.2);
+    }
+
+    .alert-success .alert-icon {
+      color: var(--accent);
+    }
+
+    .alert-content h4 {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .alert-content p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 1.5rem 0;
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-lang {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .code-lang::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    .copy-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.8rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--fg);
+      border-color: var(--accent);
+    }
+
+    .copy-btn.copied {
+      background: rgba(34, 211, 168, 0.1);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .code-content {
+      padding: 1.25rem;
+      overflow-x: auto;
+    }
+
+    .code-content pre {
+      margin: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.7;
+    }
+
+    .code-content code {
+      color: var(--fg);
+    }
+
+    .token-keyword { color: #c792ea; }
+    .token-string { color: #c3e88d; }
+    .token-comment { color: #546e7a; font-style: italic; }
+    .token-function { color: #82aaff; }
+    .token-number { color: #f78c6c; }
+    .token-property { color: #ffcb6b; }
+    .token-operator { color: #89ddff; }
+    .token-tag { color: #f07178; }
+    .token-attr { color: #ffcb6b; }
+    .token-value { color: #c3e88d; }
+
+    .steps-list {
+      list-style: none;
+      margin: 1.5rem 0;
+    }
+
+    .steps-list li {
+      position: relative;
+      padding-left: 3rem;
+      padding-bottom: 1.5rem;
+      border-left: 2px solid var(--border);
+      margin-left: 1rem;
+    }
+
+    .steps-list li:last-child {
+      border-left-color: transparent;
+      padding-bottom: 0;
+    }
+
+    .steps-list li::before {
+      content: attr(data-step);
+      position: absolute;
+      left: -1rem;
+      top: 0;
+      width: 2rem;
+      height: 2rem;
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .steps-list li strong {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(34, 211, 168, 0.1);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .feature-card h4 {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .toc-mini {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .toc-mini h4 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .toc-mini ul {
+      list-style: none;
+    }
+
+    .toc-mini li {
+      margin-bottom: 0.5rem;
+    }
+
+    .toc-mini a {
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.2s ease;
+    }
+
+    .toc-mini a:hover {
+      color: var(--accent);
+    }
+
+    .footer {
+      margin-top: 4rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      html {
+        scroll-behavior: auto;
+      }
+      
+      .section {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @keyframes highlight {
+      0% { background: rgba(34, 211, 168, 0.3); }
+      100% { background: transparent; }
+    }
+
+    :target {
+      animation: highlight 1s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  <div class="grid-overlay"></div>
+
+  <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="6" x2="21" y2="6"/>
+      <line x1="3" y1="12" x2="21" y2="12"/>
+      <line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+  <div class="menu-overlay" id="menuOverlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <span>Drive Upload</span>
+    </div>
+
+    <nav>
+      <div class="nav-section">
+        <div class="nav-title">Introducao</div>
+        <a href="#overview" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          Visao Geral
+        </a>
+        <a href="#prerequisites" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          Pre-requisitos
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-title">Implementacao</div>
+        <a href="#backend" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+          Backend Apps Script
+        </a>
+        <a href="#frontend" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <line x1="3" y1="9" x2="21" y2="9"/>
+            <line x1="9" y1="21" x2="9" y2="9"/>
+          </svg>
+          Frontend HTML
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-title">Deploy</div>
+        <a href="#deploy-script" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          Publicar Script
+        </a>
+        <a href="#deploy-page" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          Hospedar Pagina
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-title">Extras</div>
+        <a href="#testing" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+          Testando
+        </a>
+        <a href="#considerations" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          Consideracoes
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <header class="hero">
+      <div class="hero-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        Tutorial Completo
+      </div>
+      <h1>Upload Silencioso para Google Drive</h1>
+      <p>Aprenda a criar uma pagina de upload que envia arquivos para o Google Drive de forma transparente para o usuario final.</p>
+    </header>
+
+    <!-- Overview Section -->
+    <section id="overview" class="section">
+      <div class="section-header">
+        <div class="section-number">1</div>
+        <h2>Visao Geral</h2>
+      </div>
+      <div class="section-content">
+        <p>Este tutorial ensina como criar um sistema de upload de arquivos que envia diretamente para uma pasta do Google Drive, sem que o usuario saiba que esta enviando para o Drive. A interface mostra apenas uma pagina de upload generica.</p>
+        
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </div>
+            <h4>100% Seguro</h4>
+            <p>Credenciais protegidas no backend</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+            </div>
+            <h4>Sem Backend proprio</h4>
+            <p>Usa Google Apps Script gratuito</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <h4>Rapido</h4>
+            <p>Upload direto sem intermediarios</p>
+          </div>
+        </div>
+
+        <div class="toc-mini">
+          <h4>Neste Tutorial</h4>
+          <ul>
+            <li><a href="#backend">Criar o Backend com Apps Script</a></li>
+            <li><a href="#frontend">Criar a Pagina de Upload</a></li>
+            <li><a href="#deploy-script">Publicar o Script</a></li>
+            <li><a href="#deploy-page">Hospedar a Pagina</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prerequisites Section -->
+    <section id="prerequisites" class="section">
+      <div class="section-header">
+        <div class="section-number">2</div>
+        <h2>Pre-requisitos</h2>
+      </div>
+      <div class="section-content">
+        <p>Antes de comecar, certifique-se de ter:</p>
+        
+        <ul class="steps-list">
+          <li data-step="1">
+            <strong>Conta Google</strong>
+            Necessaria para acessar o Google Drive e o Apps Script.
+          </li>
+          <li data-step="2">
+            <strong>Pasta no Google Drive</strong>
+            Crie uma pasta e copie o ID da URL. O ID fica na URL: <code style="background: var(--card); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">drive.google.com/drive/folders/<strong style="color: var(--accent);">SEU_ID_AQUI</strong></code>
+          </li>
+          <li data-step="3">
+            <strong>Hospedagem (opcional)</strong>
+            Para publicar a pagina, voce pode usar GitHub Pages, Netlify, Vercel ou qualquer servidor estatico.
+          </li>
+        </ul>
+
+        <div class="alert alert-info">
+          <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <div class="alert-content">
+            <h4>Dica Pro</h4>
+            <p>Se voce ja tem a pasta, o ID e a string entre "/folders/" e "?" na URL.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Backend Section -->
+    <section id="backend" class="section">
+      <div class="section-header">
+        <div class="section-number">3</div>
+        <h2>Backend com Apps Script</h2>
+      </div>
+      <div class="section-content">
+        <p>O Google Apps Script funciona como um backend gratuito que recebe os arquivos e os salva no Drive. Veja como criar:</p>
+        
+        <ul class="steps-list">
+          <li data-step="1">
+            <strong>Acesse script.google.com</strong>
+            Faca login com sua conta Google e clique em "Novo Projeto".
+          </li>
+          <li data-step="2">
+            <strong>Apague o codigo existente</strong>
+            Remova todo o codigo padrao que aparece no editor.
+          </li>
+          <li data-step="3">
+            <strong>Cole o codigo abaixo</strong>
+            Substitua <code style="background: var(--card); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent);">SEU_FOLDER_ID</code> pelo ID da sua pasta.
+          </li>
+        </ul>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">Google Apps Script</span>
+            <button class="copy-btn" data-code="backend">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copiar
+            </button>
+          </div>
+          <div class="code-content">
+            <pre><code id="code-backend"><span class="token-keyword">function</span> <span class="token-function">doPost</span>(e) {
+  <span class="token-keyword">try</span> {
+    <span class="token-keyword">var</span> folderId = <span class="token-string">'SEU_FOLDER_ID_AQUI'</span>;
+    <span class="token-keyword">var</span> folder = DriveApp.<span class="token-function">getFolderById</span>(folderId);
+    
+    <span class="token-keyword">var</span> file = e.parameter.file;
+    <span class="token-keyword">var</span> fileName = e.parameter.fileName;
+    <span class="token-keyword">var</span> mimeType = e.parameter.mimeType;
+    
+    <span class="token-keyword">var</span> blob = Utilities.<span class="token-function">newBlob</span>(
+      Utilities.<span class="token-function">base64Decode</span>(file),
+      mimeType,
+      fileName
+    );
+    
+    folder.<span class="token-function">createFile</span>(blob);
+    
+    <span class="token-keyword">return</span> ContentService.<span class="token-function">createTextOutput</span>(JSON.<span class="token-function">stringify</span>({
+      success: <span class="token-keyword">true</span>,
+      message: <span class="token-string">'Arquivo enviado com sucesso!'</span>
+    })).<span class="token-function">setMimeType</span>(ContentService.MimeType.JSON);
+    
+  } <span class="token-keyword">catch</span> (error) {
+    <span class="token-keyword">return</span> ContentService.<span class="token-function">createTextOutput</span>(JSON.<span class="token-function">stringify</span>({
+      success: <span class="token-keyword">false</span>,
+      message: error.<span class="token-function">toString</span>()
+    })).<span class="token-function">setMimeType</span>(ContentService.MimeType.JSON);
+  }
+}
+
+<span class="token-keyword">function</span> <span class="token-function">doGet</span>(e) {
+  <span class="token-keyword">return</span> ContentService.<span class="token-function">createTextOutput</span>(<span class="token-string">'Servico ativo'</span>);
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="alert alert-warning">
+          <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div class="alert-content">
+            <h4>Importante</h4>
+            <p>Nunca exponha esse codigo no frontend! O Apps Script e seu backend seguro.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Frontend Section -->
+    <section id="frontend" class="section">
+      <div class="section-header">
+        <div class="section-number">4</div>
+        <h2>Frontend HTML</h2>
+      </div>
+      <div class="section-content">
+        <p>A pagina HTML e o frontend que o usuario ira acessar. Ela possui uma interface moderna com drag and drop, preview de arquivos e feedback visual.</p>
+
+        <div class="alert alert-success">
+          <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <div class="alert-content">
+            <h4>Modo Demo</h4>
+            <p>O codigo funciona mesmo sem configurar o backend - ele simula o upload para voce testar.</p>
+          </div>
+        </div>
+
+        <p>Ao implementar, voce so precisa alterar uma linha no JavaScript:</p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">JavaScript</span>
+            <button class="copy-btn" data-code="config">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copiar
+            </button>
+          </div>
+          <div class="code-content">
+            <pre><code><span class="token-comment">// Configure a URL do seu Apps Script aqui:</span>
+<span class="token-keyword">const</span> APPS_SCRIPT_URL = <span class="token-string">'SUA_URL_DO_APPS_SCRIPT_AQUI'</span>;</code></pre>
+          </div>
+        </div>
+
+        <p>Abaixo esta o codigo completo da pagina de upload:</p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">HTML Completo</span>
+            <button class="copy-btn" data-code="fullhtml">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copiar
+            </button>
+          </div>
+          <div class="code-content">
+            <pre><code id="code-fullhtml"><span class="token-comment">&lt;!-- Cole este codigo em um arquivo HTML e abra no navegador --&gt;</span>
+<span class="token-tag">&lt;!DOCTYPE html&gt;</span>
+<span class="token-tag">&lt;html</span> <span class="token-attr">lang=</span><span class="token-string">"pt-BR"</span><span class="token-tag">&gt;</span>
+<span class="token-tag">&lt;head&gt;</span>
+  <span class="token-tag">&lt;meta</span> <span class="token-attr">charset=</span><span class="token-string">"UTF-8"</span><span class="token-tag">&gt;</span>
+  <span class="token-tag">&lt;title&gt;</span>Portal de Upload<span class="token-tag">&lt;/title&gt;</span>
+  <span class="token-tag">&lt;script</span> <span class="token-attr">src=</span><span class="token-string">"https://cdn.tailwindcss.com"</span><span class="token-tag">&gt;&lt;/script&gt;</span>
+<span class="token-tag">&lt;/head&gt;</span>
+<span class="token-tag">&lt;body&gt;</span>
+  <span class="token-tag">&lt;div</span> <span class="token-attr">id=</span><span class="token-string">"uploadZone"</span><span class="token-tag">&gt;</span>
+    <span class="token-tag">&lt;h1&gt;</span>Portal de Envio<span class="token-tag">&lt;/h1&gt;</span>
+    <span class="token-tag">&lt;p&gt;</span>Arraste arquivos ou clique para selecionar<span class="token-tag">&lt;/p&gt;</span>
+    <span class="token-tag">&lt;button</span> <span class="token-attr">id=</span><span class="token-string">"selectBtn"</span><span class="token-tag">&gt;</span>Selecionar Arquivos<span class="token-tag">&lt;/button&gt;</span>
+  <span class="token-tag">&lt;/div&gt;</span>
+  <span class="token-tag">&lt;input</span> <span class="token-attr">type=</span><span class="token-string">"file"</span> <span class="token-attr">id=</span><span class="token-string">"fileInput"</span> <span class="token-attr">multiple</span> <span class="token-attr">hidden</span><span class="token-tag">&gt;</span>
+  <span class="token-tag">&lt;div</span> <span class="token-attr">id=</span><span class="token-string">"fileList"</span><span class="token-tag">&gt;&lt;/div&gt;</span>
+
+  <span class="token-tag">&lt;script&gt;</span>
+    <span class="token-keyword">const</span> APPS_SCRIPT_URL = <span class="token-string">'SUA_URL_AQUI'</span>;
+    
+    <span class="token-keyword">const</span> uploadZone = document.<span class="token-function">getElementById</span>(<span class="token-string">'uploadZone'</span>);
+    <span class="token-keyword">const</span> fileInput = document.<span class="token-function">getElementById</span>(<span class="token-string">'fileInput'</span>);
+    <span class="token-keyword">const</span> fileList = document.<span class="token-function">getElementById</span>(<span class="token-string">'fileList'</span>);
+    
+    uploadZone.<span class="token-function">addEventListener</span>(<span class="token-string">'click'</span>, () =&gt; fileInput.<span class="token-function">click</span>());
+    
+    uploadZone.<span class="token-function">addEventListener</span>(<span class="token-string">'dragover'</span>, (e) =&gt; {
+      e.<span class="token-function">preventDefault</span>();
+      uploadZone.classList.<span class="token-function">add</span>(<span class="token-string">'dragover'</span>);
+    });
+    
+    uploadZone.<span class="token-function">addEventListener</span>(<span class="token-string">'drop'</span>, (e) =&gt; {
+      e.<span class="token-function">preventDefault</span>();
+      <span class="token-function">handleFiles</span>(e.dataTransfer.files);
+    });
+    
+    fileInput.<span class="token-function">addEventListener</span>(<span class="token-string">'change'</span>, () =&gt; {
+      <span class="token-function">handleFiles</span>(fileInput.files);
+    });
+    
+    <span class="token-keyword">function</span> <span class="token-function">handleFiles</span>(files) {
+      <span class="token-keyword">for</span> (<span class="token-keyword">const</span> file <span class="token-keyword">of</span> files) {
+        <span class="token-function">uploadFile</span>(file);
+      }
+    }
+    
+    <span class="token-keyword">async function</span> <span class="token-function">uploadFile</span>(file) {
+      <span class="token-keyword">const</span> item = document.<span class="token-function">createElement</span>(<span class="token-string">'div'</span>);
+      item.innerHTML = <span class="token-string">`&lt;span&gt;${file.name}&lt;/span&gt; &lt;span&gt;Enviando...&lt;/span&gt;`</span>;
+      fileList.<span class="token-function">appendChild</span>(item);
+      
+      <span class="token-keyword">if</span> (APPS_SCRIPT_URL === <span class="token-string">'SUA_URL_AQUI'</span>) {
+        <span class="token-function">setTimeout</span>(() =&gt; {
+          item.innerHTML = <span class="token-string">`&lt;span&gt;${file.name}&lt;/span&gt; &lt;span&gt;Enviado!&lt;/span&gt;`</span>;
+        }, <span class="token-number">1500</span>);
+        <span class="token-keyword">return</span>;
+      }
+      
+      <span class="token-keyword">const</span> reader = <span class="token-keyword">new</span> <span class="token-function">FileReader</span>();
+      reader.<span class="token-function">readAsDataURL</span>(file);
+      reader.<span class="token-function">onload</span> = <span class="token-keyword">async</span> (e) =&gt; {
+        <span class="token-keyword">const</span> base64 = e.target.result.<span class="token-function">split</span>(<span class="token-string">','</span>)[<span class="token-number">1</span>];
+        <span class="token-keyword">const</span> formData = <span class="token-keyword">new</span> <span class="token-function">FormData</span>();
+        formData.<span class="token-function">append</span>(<span class="token-string">'file'</span>, base64);
+        formData.<span class="token-function">append</span>(<span class="token-string">'fileName'</span>, file.name);
+        formData.<span class="token-function">append</span>(<span class="token-string">'mimeType'</span>, file.type);
+        
+        <span class="token-keyword">await</span> <span class="token-function">fetch</span>(APPS_SCRIPT_URL, { method: <span class="token-string">'POST'</span>, body: formData });
+        item.innerHTML = <span class="token-string">`&lt;span&gt;${file.name}&lt;/span&gt; &lt;span&gt;Enviado!&lt;/span&gt;`</span>;
+      };
+    }
+  <span class="token-tag">&lt;/script&gt;</span>
+<span class="token-tag">&lt;/body&gt;</span>
+<span class="token-tag">&lt;/html&gt;</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deploy Script Section -->
+    <section id="deploy-script" class="section">
+      <div class="section-header">
+        <div class="section-number">5</div>
+        <h2>Publicar o Apps Script</h2>
+      </div>
+      <div class="section-content">
+        <p>Depois de colar o codigo no Apps Script, voce precisa publica-lo:</p>
+        
+        <ul class="steps-list">
+          <li data-step="1">
+            <strong>Clique em "Implantar"</strong>
+            Botao no canto superior direito do editor.
+          </li>
+          <li data-step="2">
+            <strong>Selecione "Nova implantacao"</strong>
+            Abrira uma janela de configuracao.
+          </li>
+          <li data-step="3">
+            <strong>Escolha "Aplicativo da Web"</strong>
+            Clique na engrenagem e selecione o tipo.
+          </li>
+          <li data-step="4">
+            <strong>Configure as permissoes</strong>
+            Executar como: "Eu mesmo" | Acesso: "Qualquer pessoa"
+          </li>
+          <li data-step="5">
+            <strong>Clique em "Implantar"</strong>
+            Autorize o acesso ao Drive quando solicitado.
+          </li>
+          <li data-step="6">
+            <strong>Copie a URL gerada</strong>
+            Essa e a URL para colar no HTML.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Deploy Page Section -->
+    <section id="deploy-page" class="section">
+      <div class="section-header">
+        <div class="section-number">6</div>
+        <h2>Hospedar a Pagina</h2>
+      </div>
+      <div class="section-content">
+        <p>Com a URL do Apps Script, hospede a pagina HTML em qualquer servico gratuito:</p>
+
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+              </svg>
+            </div>
+            <h4>GitHub Pages</h4>
+            <p>Gratuito, crie um repositorio e ative Pages</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
+                <line x1="12" y1="22" x2="12" y2="15.5"/>
+                <polyline points="22 8.5 12 15.5 2 8.5"/>
+              </svg>
+            </div>
+            <h4>Netlify</h4>
+            <p>Arraste a pasta e pronto</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </div>
+            <h4>Vercel</h4>
+            <p>Conecte GitHub ou arraste arquivos</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testing Section -->
+    <section id="testing" class="section">
+      <div class="section-header">
+        <div class="section-number">7</div>
+        <h2>Testando</h2>
+      </div>
+      <div class="section-content">
+        <p>Para testar se tudo esta funcionando:</p>
+
+        <ul class="steps-list">
+          <li data-step="1">
+            <strong>Modo Demo (sem backend)</strong>
+            Abra o HTML no navegador. Os arquivos serao simulados como enviados.
+          </li>
+          <li data-step="2">
+            <strong>Teste com Backend</strong>
+            Configure a URL do Apps Script e faca upload de um arquivo pequeno.
+          </li>
+          <li data-step="3">
+            <strong>Verifique o Drive</strong>
+            Abra a pasta do Google Drive e confirme que o arquivo apareceu.
+          </li>
+        </ul>
+
+        <div class="alert alert-warning">
+          <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div class="alert-content">
+            <h4>Limite de Tamanho</h4>
+            <p>O Apps Script tem limite de ~50MB por requisicao.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Considerations Section -->
+    <section id="considerations" class="section">
+      <div class="section-header">
+        <div class="section-number">8</div>
+        <h2>Consideracoes Finais</h2>
+      </div>
+      <div class="section-content">
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon" style="background: rgba(245, 158, 11, 0.1);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <h4>Seguranca</h4>
+            <p>A URL do Apps Script e publica. Qualquer pessoa pode enviar arquivos.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background: rgba(59, 130, 246, 0.1);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <h4>Cotas</h4>
+            <p>Apps Script tem limites diarios. Para uso intenso, use backend proprio.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background: rgba(34, 211, 168, 0.1);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </div>
+            <h4>Vantagem</h4>
+            <p>Gratuito, sem servidor proprio, integrado com Google Drive.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Tutorial criado com objetivo educacional. Use responsavelmente.</p>
+    </footer>
+  </main>
+
+  <script>
+    // Initialize sections array first
+    const sections = document.querySelectorAll('.section');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    // Mobile menu toggle
+    const menuToggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    const menuOverlay = document.getElementById('menuOverlay');
+
+    menuToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      menuOverlay.classList.toggle('open');
+    });
+
+    menuOverlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      menuOverlay.classList.remove('open');
+    });
+
+    // Close menu when clicking nav links (mobile)
+    navLinks.forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth < 1024) {
+          sidebar.classList.remove('open');
+          menuOverlay.classList.remove('open');
+        }
+      });
+    });
+
+    // CORREÇÃO: Função para revelar seção específica
+    function revealSection(sectionId) {
+      const section = document.getElementById(sectionId);
+      if (section) {
+        section.classList.add('visible');
+      }
+    }
+
+    // CORREÇÃO: Revelar seção quando hash muda
+    function handleHashChange() {
+      const hash = window.location.hash.slice(1);
+      if (hash) {
+        revealSection(hash);
+        // Scroll após pequeno delay para garantir que a seção está visível
+        setTimeout(() => {
+          const section = document.getElementById(hash);
+          if (section) {
+            section.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 50);
+      }
+    }
+
+    // Active nav link on scroll
+    const observerOptions = {
+      root: null,
+      rootMargin: '-20% 0px -80% 0px',
+      threshold: 0
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === `#${id}`) {
+              link.classList.add('active');
+            }
+          });
+          // Revela a seção quando entra na viewport
+          entry.target.classList.add('visible');
+        }
+      });
+    }, observerOptions);
+
+    sections.forEach(section => observer.observe(section));
+
+    // Reveal sections on scroll
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    sections.forEach(section => revealObserver.observe(section));
+
+    // CORREÇÃO: Listener para cliques nos links de navegação
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        const href = link.getAttribute('href');
+        if (href && href.startsWith('#')) {
+          const sectionId = href.slice(1);
+          revealSection(sectionId);
+        }
+      });
+    });
+
+    // CORREÇÃO: Verificar hash inicial e mudanças
+    window.addEventListener('hashchange', handleHashChange);
+    
+    // CORREÇÃO: Executar no carregamento da página
+    window.addEventListener('load', () => {
+      // Revela todas as seções que estão visíveis na viewport
+      sections.forEach(section => {
+        const rect = section.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          section.classList.add('visible');
+        }
+      });
+      
+      // Se há hash na URL, revela e scrolla para aquela seção
+      handleHashChange();
+    });
+
+    // Copy to clipboard
+    const copyButtons = document.querySelectorAll('.copy-btn');
+    
+    copyButtons.forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const codeId = btn.dataset.code;
+        const codeEl = document.getElementById(`code-${codeId}`);
+        
+        if (codeEl) {
+          const text = codeEl.textContent;
+          
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.classList.add('copied');
+            btn.innerHTML = `
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Copiado!
+            `;
+            
+            setTimeout(() => {
+              btn.classList.remove('copied');
+              btn.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                Copiar
+              `;
+            }, 2000);
+          } catch (err) {
+            console.error('Erro ao copiar:', err);
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
